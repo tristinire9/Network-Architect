@@ -82,7 +82,7 @@ export function createInteract(game) {
         out.push(act('X', 'remove', 'Unplug both ends', l.removable));
         return { title: `${getCable(l.cable).name}, ${l.lengthM} m`, detail: `${name(l.a)} to ${name(l.b)}`, actions: out };
       }
-      case 'npc': return { title: game.site().contact.name, detail: game.site().client, actions: [act('E', 'primary', 'Talk about the job')] };
+      case 'npc': return { title: game.site().contact.name, detail: game.site().client.replace(`${game.site().contact.name}, `, ''), actions: [act('E', 'primary', 'Talk about the job')] };
       case 'van': return { title: 'Your van', detail: '', actions: [act('E', 'primary', 'Choose a job')] };
       case 'board': return { title: 'Job board', detail: '', actions: [act('E', 'primary', 'Look at the jobs')] };
       default: return null;

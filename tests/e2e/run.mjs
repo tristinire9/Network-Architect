@@ -65,7 +65,7 @@ const snap = async (page, name) => { if (shots) await page.screenshot({ path: `$
   await page.keyboard.press('KeyB');
   await page.waitForSelector('[data-panel="shop"]');
   for (const id of ['rt-home', 'cat6']) {
-    if (!(await page.$(`[data-action="buy:${id}"]`))) await page.getByRole('button', { name: /cable/i }).first().click();
+    if (!(await page.$(`[data-action="buy:${id}"]`))) await page.getByRole('tab', { name: 'Cables' }).first().click();
     await page.click(`[data-action="buy:${id}"]`);
   }
   await snap(page, '22-shop');
