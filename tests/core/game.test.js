@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createGame } from '../../src/core/game.js';
 import { BAD_KEY, SAVE_KEY } from '../../src/core/save.js';
+import { tutorialNote } from '../../src/core/tutorial.js';
 import { deepMerge } from '../../src/core/state.js';
 import { SITES, SOLUTIONS } from '../../src/content/index.js';
 
@@ -178,6 +179,40 @@ describe('tutorial', () => {
     await g.solve('home');
     expect(targets).toHaveBeenCalled();
     expect(g.siteState().tutorialStep).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe('home guide when the player plugs in the wrong thing', () => {
+  const R = 'rt-home-1';
+  const plug = (dev, port, rPort) => g.actions.connect({ dev, port }, { dev: R, port: rPort }, 'cat6').linkId;
+  const stepId = () => g.site().tutorial[g.siteState().tutorialStep].id;
+  beforeEach(() => {
+    g.actions.openPanel('brief');
+    g.actions.buy('rt-home');
+    g.actions.place('rt-home', 'shelf-router');
+    g.actions.buy('cat6', 3);
+  });
+  it('explains an ONT cable in a LAN port, then moves on once it is right', () => {
+    const l = plug('ont', 'lan1', 'lan1');
+    expect(stepId()).toBe('wan');
+    expect(tutorialNote(g)).toMatch(/WAN/);
+    g.actions.disconnect(l);
+    plug('ont', 'lan1', 'wan');
+    expect(stepId()).toBe('lan');
+    expect(tutorialNote(g)).toBeNull();
+  });
+  it('explains that the laptop is not the Work PC, and continues with either cabling order', () => {
+    plug('ont', 'lan1', 'wan');
+    plug('laptop', 'eth0', 'lan1');
+    expect(stepId()).toBe('lan');
+    expect(tutorialNote(g)).toMatch(/Work PC/);
+    plug('pc', 'eth0', 'lan2');
+    expect(stepId()).toBe('nas');
+    expect(tutorialNote(g)).toMatch(/Backup drive/);
+    plug('nas', 'eth0', 'lan3');
+    expect(stepId()).toBe('printer');
+    plug('printer', 'eth0', 'lan4');
+    expect(stepId()).toBe('secure');
   });
 });
 

@@ -1,5 +1,6 @@
 import { h, patch, makeRenderer } from './dom.js';
 import { TIPS } from '../content/index.js';
+import { tutorialNote } from '../core/tutorial.js';
 import { btn, endLabel, itemDef, mark, money, status } from './widgets.js';
 
 const TOOLS = [['hands', '1', 'Hands'], ['cable', '2', 'Cable'], ['tester', '3', 'Tester']];
@@ -60,8 +61,10 @@ export function createHud({ el, game, ctx, panelName }) {
     const n = game.siteState()?.tutorialStep ?? 0;
     const step = steps?.[n];
     if (!step || game.siteState()?.submitted) return null;
+    const note = tutorialNote(game);
     return h('section.docket.tutor', { key: `t${n}`, 'data-hud': 'tutorial', role: 'status' },
-      h('header', null, h('b', null, 'What to do now'), h('span', null, `${n + 1} of ${steps.length}`)), h('p', null, step.text));
+      h('header', null, h('b', null, 'What to do now'), h('span', null, `${n + 1} of ${steps.length}`)), h('p', null, step.text),
+      note ? h('p.tutor-note', null, status('warn', 'Not yet.'), ` ${note}`) : null);
   }
 
   function budgetView() {

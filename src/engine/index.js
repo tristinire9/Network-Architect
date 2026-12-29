@@ -83,7 +83,13 @@ export function createEngine({ canvas, game }) {
     const b = new Builder('arrow');
     b.cyl(0.0001, 0.075, 0.13, 6, PAL.yellow, { y: 0.065, m: 'glow' });
     b.cyl(0.03, 0.03, 0.09, 6, PAL.yellow, { y: 0.175, m: 'glow' });
-    for (const m of b.meshes({ cast: false })) pointer.add(m);
+    for (const m of b.meshes({ cast: false })) {
+      // The target is often in another room, so the arrow has to show through walls.
+      m.material = m.material.clone();
+      Object.assign(m.material, { depthTest: false, depthWrite: false, transparent: true, fog: false });
+      m.renderOrder = 50;
+      pointer.add(m);
+    }
     pointer.visible = false;
     scene.add(pointer);
   }

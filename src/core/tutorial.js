@@ -19,6 +19,28 @@ function alreadyDone(cond, st) {
   return false;
 }
 
+/** Why the current step has not completed yet, in words, or null when there is nothing useful to say. */
+export function tutorialNote(game) {
+  const st = game.siteState();
+  const step = game.site()?.tutorial?.[st?.tutorialStep];
+  if (!step) return null;
+  const farPort = (dev, port) => {
+    for (const l of Object.values(st.links)) {
+      if (l.a.dev === dev && l.a.port === port) return l.b.port;
+      if (l.b.dev === dev && l.b.port === port) return l.a.port;
+    }
+    return null;
+  };
+  const wrong = step.mistakes?.find((m) => {
+    const far = farPort(m.dev, m.port);
+    return far !== null && far !== m.notPort;
+  });
+  if (wrong) return wrong.text;
+  if (!step.until.req) return null;
+  const result = game.report().results.find((r) => r.id === step.until.req);
+  return result && !result.pass ? result.detail : null;
+}
+
 /** Advances site.tutorial as its conditions are met. Core owns this; the UI only displays the step. */
 export function attachTutorial(game) {
   let busy = false;
