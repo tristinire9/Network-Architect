@@ -32,9 +32,9 @@ export function createHud({ el, game, ctx, panelName }) {
     const site = game.site();
     if (!site || site.hub || !game.siteState()) { tally = { rows: [], total: 0 }; render(); return; }
     const r = game.report();
-    const pass = new Map(r.results.map((x) => [x.id, x.pass]));
+    const by = new Map(r.results.map((x) => [x.id, x]));
     tally = {
-      rows: site.requirements.map((q) => ({ id: q.id, label: q.label, required: q.required, pass: !!pass.get(q.id) })),
+      rows: site.requirements.map((q) => ({ id: q.id, label: q.label, required: q.required, pass: !!by.get(q.id)?.pass, part: by.get(q.id)?.progress ?? null })),
       done: r.requiredPassed, total: r.requiredTotal, bonusDone: r.bonusPassed, bonusTotal: r.bonusTotal,
     };
     render();
@@ -51,7 +51,7 @@ export function createHud({ el, game, ctx, panelName }) {
     return h('section.docket.tally', { 'aria-label': 'Requirements', 'data-hud': 'tally' },
       h('header', null, h('b', null, site.name), h('span', null, `${done ?? 0} of ${total} done`)),
       h('ul', null, shown.map((r) => h('li', { key: r.id, class: r.pass ? 'done' : '' }, h('span.box', { role: 'img', 'aria-label': r.pass ? 'done' : 'to do' }, r.pass ? '\u2713' : ''),
-        h('span', null, r.label, r.required ? null : h('i', null, ' bonus'))))),
+        h('span', null, r.label, r.required ? null : h('i', null, ' bonus'), r.part?.done ? h('b.part', null, ` ${r.part.done} of ${r.part.total}`) : null)))),
       total && done === total ? h('p.ready', null, status('ok', 'Ready to hand over.'), ' Press R.') : null,
       rows.length > shown.length || bonusTotal ? h('footer', null, [bonusTotal ? `Bonus ${bonusDone} of ${bonusTotal}` : null, rows.length > shown.length ? `${rows.length - shown.length} more on the job sheet` : null].filter(Boolean).join('. ')) : null);
   }

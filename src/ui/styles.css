@@ -222,3 +222,6 @@
 @media (max-height: 700px) { .na-ui .hud-left { font-size: .92rem; } .na-ui .panel-layer { padding-top: 10px; padding-bottom: 50px; } .na-ui .front { max-height: 7.5rem; } }
 @media (prefers-reduced-motion: reduce) { .na-ui *, .na-ui *::before, .na-ui *::after { animation: none !important; } }
 .na-ui.reduced *, .na-ui.reduced *::before, .na-ui.reduced *::after { animation: none !important; }
+
+.na-ui .part { color: #9A6200; font-weight: 600; white-space: nowrap; }
+.na-ui .web-line { margin: 0 0 .8rem; }

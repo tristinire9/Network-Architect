@@ -8,6 +8,8 @@ import { contextOf, deviceProblem, flowRate, INTERNET, nameOf, pathMtu, rawTrace
 const ISOLATE_SERVICES = ['icmp', 'http', 'https', 'smb', 'ssh'];
 const ISOLATED_REASONS = new Set(['blocked', 'no-route', 'arp-fail', 'no-gateway', 'no-return', 'private-source', 'unknown-host']);
 const NOTHING_HERE = 'Nothing is installed here yet';
+const NETWORK_KIT = new Set(['router', 'firewall', 'switch', 'wifi-router', 'ap']);
+const RADIO_CODES = new Set(['channel-overlap', 'weak-signal', 'ap-overloaded']);
 const RADIO_SHARE = 0.6;
 const MAX_EVIDENCE = 12;
 
@@ -164,7 +166,10 @@ const CHECKS = {
       const w = env.ctx.wifi[id];
       const who = nameOf(env.ctx, id);
       if (!w) return fail(`${who} has no Wi-Fi.`);
-      if (!w.associated) return fail(`${who} is not on Wi-Fi. ${w.message}`, evidence);
+      if (!w.associated) {
+        const wired = [...env.ctx.ifs.get(id).values()].some((i) => i.ifId !== 'wlan0' && i.up && i.ip && i.source !== 'apipa');
+        return fail(wired ? `${who} is using its cable. This check is about Wi-Fi: ${w.message}` : `${who} is not on Wi-Fi. ${w.message}`, evidence);
+      }
       if (evidence.length < MAX_EVIDENCE) evidence.push(`${who}: ${w.ssid} via ${nameOf(env.ctx, w.apId)}, ${w.rssi} dBm, ${w.mbps} Mbps`);
       if (ssid && w.ssid !== ssid) return fail(`${who} is on ${w.ssid}. It should be on ${ssid}.`, evidence);
       if (security && !security.includes(w.security)) return fail(`${who} is on ${w.ssid}, which uses ${w.security} security. That is not good enough here.`, evidence);
@@ -355,6 +360,11 @@ const CHECKS = {
   },
 
   clean(env, { codes }) {
+    // Nothing built means nothing proved, so an empty site is not "free of faults".
+    const { ctx } = env;
+    const built = [...ctx.phys.states.values()].some((s) => s.up && [s.chain.a, s.chain.b].some((e) => e && NETWORK_KIT.has(ctx.prep.devs.get(e.dev).kind)));
+    if (!built) return fail(NOTHING_HERE);
+    if (codes.some((c) => RADIO_CODES.has(c)) && !Object.values(ctx.wifi).some((w) => w.associated)) return fail('No device has joined Wi-Fi yet, so there is nothing to check.');
     const found = env.analysis.issues.filter((i) => codes.includes(i.code));
     return found.length ? fail(found[0].message, found.slice(0, MAX_EVIDENCE).map((i) => i.message)) : pass('None of these faults are present.');
   },
@@ -447,6 +457,31 @@ const HARDEN = {
   },
 };
 
+/** Which parameter lists the devices a check covers, and how to say some already pass. */
+const GROUPS = {
+  reach: 'from', throughput: 'from', mtu: 'from', tunnel: 'from', dns: 'from', wifi: 'clients',
+  poe: 'devices', addressing: 'devices', ups: 'devices', harden: 'devices', monitored: 'devices',
+};
+
+/** For a failing check on several devices: which of them already pass on their own. Null when that says nothing. */
+function progressOf(env, req) {
+  const params = req.params ?? {};
+  let key = GROUPS[req.type];
+  if (!key) return null;
+  let ids = sources(env, params[key]);
+  // One source and many targets, like a recorder and its cameras: count the targets.
+  if (ids.length === 1 && key === 'from' && params.to && !isPlainTarget(params.to)) {
+    key = 'to';
+    ids = select(env.analysis, params.to).filter((id) => id !== ids[0]);
+  }
+  if (ids.length < 2) return null;
+  const good = ids.filter((id) => CHECKS[req.type](env, { ...params, [key]: `dev:${id}` }, req).pass);
+  if (good.length === ids.length) return null; // the fault is between them, not in any one
+  return { done: good.length, total: ids.length, working: good.map((id) => nameOf(env.ctx, id)) };
+}
+
+const listed = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
+
 /** Grades a site. */
 export function evaluate(site, siteState) {
   const prep = prepare(site, siteState);
@@ -467,7 +502,14 @@ export function evaluate(site, siteState) {
   };
   const results = site.requirements.map((req) => {
     const check = CHECKS[req.type];
-    return { id: req.id, ...(check ? check(env, req.params ?? {}, req) : fail(`Unknown check ${req.type}.`)) };
+    const result = { id: req.id, ...(check ? check(env, req.params ?? {}, req) : fail(`Unknown check ${req.type}.`)) };
+    const progress = check && !result.pass ? progressOf(env, req) : null;
+    if (progress) {
+      result.progress = progress;
+      const { done, total, working } = progress;
+      if (done) result.detail += done <= 3 && !working.some((n) => n.includes(',')) ? ` Already fine: ${listed(working)}.` : ` ${done} of ${total} are already fine.`;
+    }
+    return result;
   });
 
   const count = (required) => {

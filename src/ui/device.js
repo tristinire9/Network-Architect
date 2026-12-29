@@ -1,5 +1,5 @@
 import { h } from './dom.js';
-import { getModel } from '../sim/index.js';
+import { getModel, trace } from '../sim/index.js';
 import { createForm } from './device-form.js';
 import { frontPanel, portLight } from './front.js';
 import { portsTab, vlansTab } from './device-l2.js';
@@ -30,6 +30,15 @@ function tabsFor(model, cfg) {
     ['ports', 'Port', ['ports'], ports && host, portsTab],
     ['management', 'Management', ['mgmt'], !!cfg.mgmt, mgmtTab],
   ].filter((t) => t[3]).map(([id, label, keys, , view]) => ({ id, label, keys, view }));
+}
+
+/** Says outright whether this machine gets online now, whichever way it is connected. */
+function webLine(a, d) {
+  const live = a.devices[d.id];
+  if (!live?.powered) return null;
+  const r = trace(a, d.id, 'name:www.example.com', { service: 'https' });
+  const via = live.ifs.wlan0?.up ? 'over Wi-Fi' : 'through its cable';
+  return h('p.web-line', null, h('b', null, 'Internet: '), r.ok ? status('ok', `working ${via}`) : h('span', null, status('off', 'not reachable'), `. ${r.message}`));
 }
 
 export function devicePanel(ctx, params) {
@@ -167,6 +176,7 @@ export function devicePanel(ctx, params) {
         h('div.sheet-body.device-body', { key: `tab-${t.id}`, role: 'tabpanel', 'aria-label': t.label },
           d.locked ? h('p.notice', null, status('info', 'Belongs to the provider.'), ' You can read these settings but not change them.') : null,
           moved ? h('p.notice', null, status('warn', 'This device changed while you were editing.'), ' ', btn('Load the current settings', () => { reload(); ctx.render(); }, { small: true })) : null,
+          has('host') ? webLine(a, d) : null,
           t.view(dev)),
         h('footer.sheet-foot', null,
           h('div.foot-status', { role: 'status' }, visible.length ? h('span', null, status('bad', plural(visible.length, 'thing') + ' to fix: '), h('button', { type: 'button', class: 'link', onclick: () => goTo(visible[0]) }, visible[0].message))

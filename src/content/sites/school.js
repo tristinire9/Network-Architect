@@ -161,7 +161,7 @@ export const school = {
       label: 'No broadcast storm', why: 'A second cable without spanning tree is a loop.',
       hint: 'Unmanaged switches cannot block a loop. Managed ones do it with RSTP.', objectives: ['2.2', '5.3'] }),
     req('battery', 'ups', { devices: 'kind:switch' }, {
-      label: 'Switches in both racks are on battery', why: 'Cameras and phones should outlive a power cut.', bonus: true,
+      label: 'Every switch is on battery', why: 'Cameras and phones should outlive a power cut.', bonus: true,
       hint: 'A UPS protects its own rack only. Count the PoE load too, because it comes through the switch.', objectives: ['2.4', '3.3'] }),
     req('channels', 'clean', { codes: ['channel-overlap', 'ap-overloaded', 'weak-signal'] }, {
       label: 'A tidy channel plan', why: 'Neighbouring access points on one channel take turns to speak.', bonus: true,

@@ -227,8 +227,11 @@ export function createActions(game) {
       while (st().devices[`${modelId}-${n}`]) n += 1;
       const deviceId = id ?? `${modelId}-${n}`;
       if (st().devices[deviceId]) return fail('occupied', 'A device with that name is already here.');
+      const taken = new Set(Object.values(st().devices).map((d) => d.name));
+      let name = def.name;
+      for (let k = 2; taken.has(name); k += 1) name = `${def.name} ${k}`;
       st().devices[deviceId] = {
-        id: deviceId, model: modelId, mount: mountId, slot: c.slot ?? null, name: n > 1 ? `${def.name} ${n}` : def.name,
+        id: deviceId, model: modelId, mount: mountId, slot: c.slot ?? null, name,
         tags: [], fixed: false, locked: false, removable: true, config: defaultConfig(modelId, deviceId), modules: {},
       };
       addStock(modelId, -1);

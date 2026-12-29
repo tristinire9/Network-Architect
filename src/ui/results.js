@@ -14,7 +14,7 @@ export function resultsPanel(ctx, params = {}) {
     return report.results.map((r) => {
       const q = byId.get(r.id);
       return h('li', { key: r.id, class: `req ${r.pass ? 'pass' : 'fail'}` }, mark(r.pass ? 'ok' : 'bad', r.pass ? 'Passed' : 'Failed'),
-        h('div', null, h('b', null, q?.label ?? r.id, q?.required === false ? h('i', null, ' bonus') : null), r.detail ? h('p.detail', null, r.detail) : null,
+        h('div', null, h('b', null, q?.label ?? r.id, q?.required === false ? h('i', null, ' bonus') : null, r.progress?.done ? h('span.part', null, ` ${r.progress.done} of ${r.progress.total} working`) : null), r.detail ? h('p.detail', null, r.detail) : null,
           !r.pass && q?.type === 'diagnosis' && withHelp ? diagnosis(ctx, q, picks) : null,
           h('div.req-help', null,
             r.evidence?.length ? h('details.more', null, h('summary', null, 'Show the evidence'), h('ul.evidence', null, r.evidence.map((e) => h('li', null, e)))) : null,

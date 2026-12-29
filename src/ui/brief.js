@@ -36,7 +36,7 @@ export function briefPanel(ctx, params = {}) {
         const open = shown.req[q.id];
         return h('li', { key: q.id, class: `req ${r?.pass ? 'pass' : ''}` },
           mark(r?.pass ? 'ok' : 'off', r?.pass ? 'Done' : 'Not done yet'),
-          h('div', null, h('b', null, q.label), h('p', null, q.why),
+          h('div', null, h('b', null, q.label, r?.progress?.done ? h('span.part', null, ` ${r.progress.done} of ${r.progress.total} working`) : null), h('p', null, q.why),
             q.type === 'diagnosis' ? diagnosis(ctx, q, picks) : null,
             !r?.pass && q.hint ? (open ? h('p.hint', null, h('b', null, 'Hint: '), q.hint) : h('button', { type: 'button', class: 'link', onclick: () => { shown.req[q.id] = true; ctx.render(); } }, 'Show a hint')) : null),
           h('span.obj-tags', null, q.objectives.map((o) => h('button', { type: 'button', class: 'tag', title: OBJECTIVES[o]?.title, 'aria-label': `Codex, objective ${o}`, onclick: () => ctx.go('codex', { entryId: o }) }, o))));

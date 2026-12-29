@@ -133,6 +133,8 @@ export function deviceProblem(ctx, id) {
     const w = ctx.wifi[id];
     if (w?.active && w.associated) return no('no-ip', `${d.name} has joined Wi-Fi, but wlan0 has no IP settings.`);
     if (w && w.active && (w.reason !== 'no-ssid' || d.cfg.wifi.ssid || d.ports.length === 0)) return no('wifi-not-associated', w.message);
+    // Kit with both a port and a radio: do not suggest that a cable is the only way.
+    if (w?.active && !d.ports.some((p) => ctx.chainAt.has(`${id}:${p.id}`))) return no('wifi-not-associated', `${d.name} is not connected. It has not joined a Wi-Fi network, and no cable is plugged in.`);
     for (const port of d.ports) {
       const s = ctx.chainAt.get(`${id}:${port.id}`);
       if (s && !s.up) return no('link-down', `${d.name} has no link. ${s.message}`, port.id);
